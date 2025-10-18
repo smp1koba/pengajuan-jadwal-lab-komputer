@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Pemetaan Jadwal Penggunaan Laboatorium Komputer</title>
+  <style>
+    :root{--bg:#f5f7fb;--card:#ffffff;--accent:#1f8dd6;--muted:#6b7280}
+    *{box-sizing:border-box;font-family:Inter, system-ui, Arial, sans-serif}
+    body{margin:0;background:var(--bg);color:#0f172a;padding:24px}
+    .container{max-width:1100px;margin:0 auto}
+.logo{display:flex;margin-bottom:18px}
+.logo img {
+width: 60px;
+height: 60px;
+margin-right: 5px;
+}
+    header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+    h1{font-size:20px;margin:0}
+    .card{background:var(--card);border-radius:12px;padding:16px;box-shadow:0 6px 18px rgba(15,23,42,0.06)}
+    .controls{display:flex;gap:8px;align-items:center}
+    button{background:var(--accent);color:white;border:0;padding:8px 12px;border-radius:8px;cursor:pointer}
+    button.ghost{background:transparent;border:1px solid rgba(15,23,42,0.08);color:var(--muted)}
+    form{display:flex;flex-wrap:wrap;gap:12px}
+    label{display:block;font-size:13px;color:var(--muted)}
+    input,select,textarea{padding:8px;border-radius:8px;border:1px solid #e6edf6;background:transparent;min-width:0}
+    .field{display:flex;flex-direction:column;flex:1;min-width:150px}
+    .grid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:12px}
+    .grid .col-head{background:transparent;text-align:center;font-weight:600;padding:6px 4px}
+    .slot{min-height:72px;background:linear-gradient(180deg,rgba(255,255,255,0.7),rgba(250,250,255,0.7));border-radius:8px;padding:6px;font-size:13px;overflow:auto;border:1px dashed rgba(15,23,42,0.05)}
+    .slot .meta{font-size:11px;color:var(--muted)}
+    .slot .title{font-weight:600;margin-top:4px}
+    .slot .actions{margin-top:6px;display:flex;gap:6px}
+    .time-col{width:78px;text-align:center}
+    .topbar{display:flex;gap:12px;align-items:center}
+    .small{font-size:13px;color:var(--muted)}
+    .search{padding:6px 8px;border-radius:8px;border:1px solid #e6edf6}
+    .footer{margin-top:12px;display:flex;justify-content:space-between;align-items:center}
+    @media (max-width:900px){.grid{grid-template-columns:repeat(3,1fr)} .time-col{display:none}}
+    .modal{position:fixed;inset:0;background:rgba(2,6,23,0.4);display:none;align-items:center;justify-content:center}
+    .modal.open{display:flex}
+    .modal .box{width:680px;max-width:95%;background:var(--card);padding:16px;border-radius:12px}
+    .row{display:flex;gap:8px}
+    .pill{display:inline-block;padding:4px 8px;border-radius:999px;font-size:12px;background:#eef6ff;color:var(--accent)}
+/* === Responsif untuk HP === */
+    @media (max-width: 768px) {
+      body { padding: 10px; }
+      h1 { font-size: 18px; text-align: center; }
+      .controls { justify-content: center; }
+      .logo { justify-content: center; text-align: center; }
+      .logo img { width: 50px; height: 50px; }
+      .logo p { font-size: 16px; }
+
+      .card {
+        padding: 12px;
+      }
+      .grid {
+        grid-template-columns: 1fr; /* tampilkan satu kolom per baris */
+      }
+      .time-col { display: none; }
+      .slot {
+        font-size: 12px;
+      }
+      .slot .actions button {
+        font-size: 12px;
+        padding: 4px 6px;
+      }
+      button {
+        width: 100%;
+        font-size: 14px;
+        padding: 10px;
+      }
+      .topbar {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .footer {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+</style>
+</head>
+<body>
+  <div class="container">
+<div class="logo">
+<img src="logo.png" alt="Logo SMP Negeri 1 Koba" />
+      <p>SMP Negeri 1 Koba</p>
+</div>
+    <header>
+      <h1>Pemetaan Jadwal Penggunaan Laboratorium Komputer</h1>
+      <div class="controls">
+        <div class="small">Data tersimpan: <span id="count">0</span></div>
+        <button id="openAdd">Tambah Jadwal</button>
+        <button id="clearAll" class="ghost">Hapus Semua</button>
+      </div>
+    </header>
+
+    <div class="card">
+      <div class="topbar">
+        <div class="row" style="gap:10px;align-items:center">
+          <div class="pill">Tampilkan per minggu</div>
+          <select id="weekSelect" class="search"></select>
+        </div>
+
+        <div style="margin-left:auto;display:flex;gap:8px;align-items:center">
+          <input id="q" placeholder="Cari: mata pelajaran, ruang, guru.." class="search">
+        </div>
+      </div>
+
+      <div id="scheduleArea"></div>
+
+      <div class="footer">
+        <div class="small">Klik "Tambah Jadwal" untuk menambahkan entri. Klik entri untuk edit/hapus.</div>
+        <div class="small">Data tersimpan otomatis di browser (localStorage).</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal" class="modal">
+    <div class="box">
+      <h3 id="modalTitle">Tambah Jadwal</h3>
+      <form id="form">
+        <div style="display:flex;flex-wrap:wrap;gap:12px">
+          <div class="field"><label>Mata Pelajaran</label><input id="title" required></div>
+          <div class="field"><label>Guru</label><input id="teacher"></div>
+          <div class="field"><label>Kelas</label><input id="room"></div>
+          <div class="field"><label>Tanggal</label><input id="date" type="date" required></div>
+          <div class="field"><label>Jam Mulai</label><input id="start" type="time" required></div>
+          <div class="field"><label>Jam Selesai</label><input id="end" type="time" required></div>
+        </div>
+
+        <div style="margin-top:12px;display:flex;gap:8px;justify-content:flex-end">
+          <button type="button" id="cancel" class="ghost">Batal</button>
+          <button type="submit">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+<script>
+  const LS_KEY = 'pemetaan_jadwal_v2'
+  const modal = document.getElementById('modal')
+  const form = document.getElementById('form')
+  const openAdd = document.getElementById('openAdd')
+  const cancel = document.getElementById('cancel')
+  const scheduleArea = document.getElementById('scheduleArea')
+  const weekSelect = document.getElementById('weekSelect')
+  const q = document.getElementById('q')
+  const countEl = document.getElementById('count')
+  const clearAll = document.getElementById('clearAll')
+
+  let data = JSON.parse(localStorage.getItem(LS_KEY) || '[]')
+  let editingId = null
+
+  function save(){ localStorage.setItem(LS_KEY, JSON.stringify(data)); render() }
+  function uid(){ return 'id_'+Math.random().toString(36).slice(2,9) }
+
+  // 🔹 Helper: konversi tanggal ke format YYYY-MM-DD lokal
+  function toLocalDateString(d) {
+    const year = d.getFullYear()
+    const month = String(d.getMonth() + 1).padStart(2, '0')
+    const day = String(d.getDate()).padStart(2, '0')
+    return `${year}-${month}-${day}`
+  }
+
+  function buildWeeks(){
+    weekSelect.innerHTML=''
+    const today = new Date()
+    for(let i=-2;i<6;i++){
+      const d = new Date(today)
+      d.setDate(d.getDate() + i*7)
+      const start = new Date(d)
+      start.setDate(d.getDate() - d.getDay() + 1)
+      const end = new Date(start)
+      end.setDate(start.getDate()+4) // Jumat saja
+
+      const label = toLocalDateString(start) + ' → ' + toLocalDateString(end)
+      const opt = document.createElement('option')
+      opt.value = toLocalDateString(start)
+      opt.textContent = label
+      weekSelect.appendChild(opt)
+    }
+  }
+
+  function getWeekRange(mondayISO){
+    const [y,m,d] = mondayISO.split('-').map(Number)
+    const start = new Date(y, m-1, d)
+    const end = new Date(start)
+    end.setDate(start.getDate()+4)
+    return {start,end}
+  }
+
+  function render(){
+    countEl.textContent = data.length
+    const qv = q.value.trim().toLowerCase()
+    const weekStartISO = weekSelect.value || toLocalDateString(new Date())
+    const {start,end} = getWeekRange(weekStartISO)
+
+    let html = ''
+    html += '<div class="grid card" style="grid-template-columns: 90px repeat(5,1fr);align-items:start">'
+    html += '<div class="col-head time-col">Jam</div>'
+    const days = ['Senin','Selasa','Rabu','Kamis','Jumat']
+    for(let i=0;i<5;i++){
+      const d = new Date(start); d.setDate(start.getDate()+i)
+      html += `<div class="col-head">${days[i]}<div style="font-size:11px;color:var(--muted)">${toLocalDateString(d)}</div></div>`
+    }
+    html += '</div>'
+
+    const times = []
+    for(let h=7;h<=16;h++){ times.push(String(h).padStart(2,'0')+':00') }
+
+    html += '<div style="display:grid;grid-template-columns: 90px repeat(5,1fr);gap:6px;margin-top:8px">'
+    times.forEach(t=>{
+      html += `<div class="col-head time-col">${t}</div>`
+      for(let i=0;i<5;i++){
+        const d = new Date(start); d.setDate(start.getDate()+i)
+        const iso = toLocalDateString(d) // 🔹 gunakan versi lokal
+        const slotItems = data.filter(it=>{
+          if(it.date !== iso) return false
+          if(qv){ const s = (it.title+' '+(it.room||'')+' '+(it.teacher||'')).toLowerCase(); if(!s.includes(qv)) return false }
+          return !(it.end <= t || it.start >= addHour(t))
+        })
+        html += '<div class="slot" data-date="'+iso+'" data-time="'+t+'">'
+        if(slotItems.length===0){ html += '&nbsp;' } else {
+          slotItems.forEach(si=>{
+            html += `<div class="entry" data-id="${si.id}">
+              <div class="meta">${si.start} - ${si.end} • ${si.room||'-'}</div>
+              <div class="title">${escapeHtml(si.title)}</div>
+              <div class="meta">${si.teacher||''}</div>
+              <div class="actions">
+                <button class="ghost" onclick="openEdit('${si.id}',event)">Edit</button> 
+                <button class="ghost" onclick="removeEntry('${si.id}',event)">Hapus</button>
+              </div>
+            </div>
+            <hr style="border:none;border-top:1px dashed #eef3fb;margin:8px 0">`
+          })
+        }
+        html += '</div>'
+      }
+    })
+    html += '</div>'
+
+    scheduleArea.innerHTML = html
+  }
+
+  function addHour(time){
+    const [hh,mm] = time.split(':').map(Number)
+    const d = new Date(); d.setHours(hh+1,mm,0,0)
+    return String(d.getHours()).padStart(2,'0')+':00'
+  }
+
+  function escapeHtml(s){ return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') }
+
+  openAdd.addEventListener('click',()=>{
+    editingId = null
+    document.getElementById('modalTitle').textContent = 'Tambah Jadwal'
+    form.reset()
+    modal.classList.add('open')
+  })
+  cancel.addEventListener('click',()=> modal.classList.remove('open'))
+
+  form.addEventListener('submit',e=>{
+    e.preventDefault()
+    const entry = {
+      id: editingId || uid(),
+      title: document.getElementById('title').value.trim(),
+      teacher: document.getElementById('teacher').value.trim(),
+      room: document.getElementById('room').value.trim(),
+      date: document.getElementById('date').value,
+      start: document.getElementById('start').value,
+      end: document.getElementById('end').value,
+    }
+
+    if(entry.start >= entry.end){ alert('Jam mulai harus lebih awal dari jam selesai'); return }
+
+    const conflict = data.some(it => it.date === entry.date && !(it.end <= entry.start || it.start >= entry.end))
+    if(conflict && !editingId){
+      alert('Jadwal pada waktu ini sudah penuh. Silakan pilih waktu lain.');
+      return;
+    }
+
+    if(editingId){
+      const idx = data.findIndex(x=>x.id===editingId)
+      if(idx!==-1) data[idx] = entry
+    } else {
+      data.push(entry)
+    }
+    save()
+    modal.classList.remove('open')
+  })
+
+  window.openEdit = function(id,event){
+    if(event) event.stopPropagation()
+    const it = data.find(x=>x.id===id)
+    if(!it) return
+    editingId = id
+    document.getElementById('modalTitle').textContent = 'Edit Jadwal'
+    document.getElementById('title').value = it.title
+    document.getElementById('teacher').value = it.teacher
+    document.getElementById('room').value = it.room
+    document.getElementById('date').value = it.date
+    document.getElementById('start').value = it.start
+    document.getElementById('end').value = it.end
+    modal.classList.add('open')
+  }
+
+  window.removeEntry = function(id,event){
+    if(event) event.stopPropagation()
+    if(!confirm('Hapus jadwal ini?')) return
+    data = data.filter(x=>x.id!==id)
+    save()
+  }
+
+  clearAll.addEventListener('click', ()=>{
+    if(!confirm('Hapus semua entri?')) return
+    data = []
+    save()
+  })
+
+  q.addEventListener('input', render)
+  weekSelect.addEventListener('change', render)
+
+  buildWeeks()
+  // 🔹 Pastikan pemilihan minggu menggunakan format lokal juga
+  const d = new Date()
+  const monday = new Date(d)
+  monday.setDate(d.getDate() - d.getDay() + 1)
+  weekSelect.value = toLocalDateString(monday)
+  render()
+</script>
+
+  </body>
+</html>
